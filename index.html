@@ -69,6 +69,12 @@ button.enlace{background:none;border:0;padding:0;color:var(--accent);font:inheri
 .box h2{margin:0;font-size:24px;line-height:1.2}
 .resumen{margin:12px 0 0;font-size:15px}
 .ed{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:12px}
+.eds{margin-top:20px}
+.eds summary{cursor:pointer;font-weight:700;font-size:16px;padding:4px 0}
+.eds summary:hover{color:var(--accent)}
+.estrella{all:unset;cursor:pointer;font-size:20px;line-height:1;color:var(--muted);padding:0 2px}
+.estrella.on{color:var(--accent)}
+.estrella:hover,.estrella:focus-visible{color:var(--accent)}
 .ed h4{margin:0;font-size:15px}
 .box h3{margin:20px 0 0;font-size:16px}
 .donde{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
@@ -82,6 +88,7 @@ button.enlace{background:none;border:0;padding:0;color:var(--accent);font:inheri
 .sig{margin:4px 0 0;font-size:14px;color:var(--muted)}
 .sig strong{color:var(--ink);font-variant-numeric:tabular-nums}
 .inv{margin:2px 0 0;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.inv strong{color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
@@ -165,12 +172,25 @@ const cerradas = new Set();
 const abierta = b => !cerradas.has(b.id);
 const bibliotecasDe = ed => (fichas.get(ed.mfn)?.bibliotecas) || ed.bibliotecas;
 const materiasDe = o => [...new Set(o.ediciones.flatMap(ed => fichas.get(ed.mfn)?.materias || []))];
-// Bibliotecas de la obra sin repetir: abiertas primero, después alfabético.
+// Bibliotecas favoritas (la estrella de la ficha). Se guardan en la cookie "favoritas" por un año.
+const favoritas = new Set((document.cookie.match(/(?:^|; )favoritas=([^;]*)/)?.[1] || '')
+  .split(',').map(Number).filter(Boolean));
+const esFavorita = b => favoritas.has(b.id);
+function alternarFavorita(id) {
+  favoritas.has(id) ? favoritas.delete(id) : favoritas.add(id);
+  document.cookie = `favoritas=${[...favoritas].join(',')}; max-age=${365 * 24 * 3600}; path=/; SameSite=Lax`;
+}
+// Orden de bibliotecas: abiertas primero, dentro de ellas las favoritas, después alfabético.
+const ordenBibliotecas = (a, b) => abierta(b) - abierta(a) || esFavorita(b) - esFavorita(a) || a.nombre.localeCompare(b.nombre, 'es');
+// Bibliotecas de la obra sin repetir.
 function bibliotecasDeObra(o) {
   const m = new Map();
   o.ediciones.forEach(ed => bibliotecasDe(ed).forEach(b => m.set(b.id, b)));
-  return [...m.values()].sort((a, b) => abierta(b) - abierta(a) || a.nombre.localeCompare(b.nombre, 'es'));
+  return [...m.values()].sort(ordenBibliotecas);
 }
+// Ediciones para mostrar: de la más antigua a la más nueva, las sin año al final.
+// (o.ediciones queda de la más nueva a la más vieja: la tapa se toma de la más nueva.)
+const cronologico = o => [...o.ediciones].sort((a, b) => (a.anio || Infinity) - (b.anio || Infinity));
 // Dirección y teléfono de cada biblioteca (config.php). Se pide una vez; si falla, la ficha
 // igual muestra el enlace al mapa buscando por nombre.
 let info = {};
@@ -211,8 +231,14 @@ const mapaDe = b => {
 };
 // En la tarjeta, si hay varios autores: "George Orwell y otros" (la ficha los muestra todos).
 const autorCorto = o => o.autores.length > 1 ? o.autores[0] + ' y otros' : o.autor;
+// "Booket", 2012 -> "Editorial Booket, 2012" (sin duplicar si ya dice "Editorial" o "Ediciones").
+function editorialYAnio(editorial, anio) {
+  if (!editorial) return anio ? String(anio) : 'Sin fecha';
+  const nombre = /^edi(torial|ciones)\b/i.test(editorial) ? editorial : 'Editorial ' + editorial;
+  return nombre + ', ' + (anio || 'sin fecha');
+}
 // "Leopoldo Marechal" -> "Biblioteca Leopoldo Marechal" (sin duplicar si ya empieza así).
-const conPrefijo = n => /^biblioteca/i.test(n) ? n : 'Biblioteca ' + n;
+const conPrefijo = n => /^biblioteca\b/i.test(n) ? n : 'Biblioteca ' + n;
 function guardarFicha(mfn, f) {
   fichas.set(mfn, f);
   (f?.bibliotecas || []).forEach(b => b.abierta === false && cerradas.add(b.id));
@@ -249,7 +275,8 @@ function pintar() {
     const n = bibs.filter(abierta).length;
     const e = o.ediciones.length;
     const anios = o.ediciones.map(x => x.anio).filter(Boolean);
-    const disp = n ? `<span class="dot" style="background:var(--ok)"></span>En ${n} biblioteca${n > 1 ? 's' : ''}`
+    const fav = bibs.some(b => abierta(b) && esFavorita(b)) ? ` · ★ en tu${favoritas.size > 1 ? 's favoritas' : ' favorita'}` : '';
+    const disp = n ? `<span class="dot" style="background:var(--ok)"></span>En ${n} biblioteca${n > 1 ? 's' : ''}${fav}`
              : bibs.length ? `<span class="dot" style="background:var(--warn)"></span>Solo en bibliotecas cerradas`
                            : `<span class="dot" style="background:var(--warn)"></span>Sin ejemplares listados`;
     return `<button class="card" data-i="${i}">
@@ -322,46 +349,61 @@ grid.addEventListener('click', async e => {
   }
 });
 
+let obraAbierta = null;
 function abrir(o) {
   const materias = materiasDe(o);
   const variasEds = o.ediciones.length > 1;
 
-  // Una fila por biblioteca (abiertas primero): dónde queda y qué ejemplares tiene.
+  // Una fila por biblioteca (abiertas primero): dónde queda y qué ediciones tiene, con su
+  // signatura (un renglón por edición aunque haya varias copias; el inventario no se muestra).
+  const estrella = b => `<button type="button" class="estrella${esFavorita(b) ? ' on' : ''}" data-fav="${b.id}"
+      aria-pressed="${esFavorita(b)}" title="Biblioteca favorita: aparece primero">${esFavorita(b) ? '★' : '☆'}</button>`;
   const filas = bibliotecasDeObra(o).map(b => {
-    const ejemplares = o.ediciones.flatMap(ed => bibliotecasDe(ed).filter(x => x.id === b.id).map(x =>
-      [variasEds ? (ed.anio || 's/f') : '', x.inventario ? 'inv. ' + x.inventario : ''].filter(Boolean).join(' · ')))
-      .filter(Boolean).map(esc).join(' — ');
+    const ejemplares = cronologico(o).filter(ed => bibliotecasDe(ed).some(x => x.id === b.id)).map(ed => {
+      const f = fichas.get(ed.mfn) || {};
+      const sig = f.signatura || ed.signatura;
+      return `<p class="inv">${variasEds ? esc(editorialYAnio(f.editorial || ed.editorial, ed.anio)) + (sig ? ' · ' : '') : ''}`
+        + (sig ? `Signatura <strong>${esc(sig)}</strong>` : '') + '</p>';
+    }).join('');
     if (!abierta(b)) {
-      return `<li class="cerrada"><div class="fila"><strong>${esc(conPrefijo(b.nombre))}</strong><span>cerrada</span></div>
-        ${ejemplares ? `<p class="inv">${ejemplares}</p>` : ''}</li>`;
+      return `<li class="cerrada"><div class="fila"><strong>${esc(conPrefijo(b.nombre))}</strong><span>cerrada ${estrella(b)}</span></div>
+        ${ejemplares}</li>`;
     }
     const d = info[b.id] || {};
-    return `<li><div class="fila"><strong>${esc(conPrefijo(b.nombre))}</strong></div>
+    return `<li><div class="fila"><strong>${esc(conPrefijo(b.nombre))}</strong>${estrella(b)}</div>
       <p class="a">${datosLugar(d, mapaDe(b))}</p>
-      ${ejemplares ? `<p class="inv">${ejemplares}</p>` : ''}</li>`;
+      ${ejemplares}</li>`;
   }).join('');
 
-  const ediciones = o.ediciones.map(ed => {
+  const ediciones = cronologico(o).map(ed => {
     const f = fichas.get(ed.mfn) || {};
     const datos = [f.imprenta || ed.edicion, f.edicion, f.paginas, f.serie, f.isbn ? 'ISBN ' + f.isbn : '']
       .filter(Boolean).map(esc).join(' · ');
+    const bibs = [...new Map(bibliotecasDe(ed).map(b => [b.id, b])).values()].sort(ordenBibliotecas)
+      .map(b => esc(conPrefijo(b.nombre)) + (abierta(b) ? '' : ' (cerrada)')).join(', ');
     return `<div class="ed">
-      <h4>${ed.anio ? ed.anio : 'Sin fecha'}${(f.editorial || ed.editorial) ? ' · ' + esc(f.editorial || ed.editorial) : ''}${ed.subtitulo ? ` · <span class="a">${esc(ed.subtitulo)}</span>` : ''}</h4>
+      <h4>${esc(editorialYAnio(f.editorial || ed.editorial, ed.anio))}${ed.subtitulo ? ` · <span class="a">${esc(ed.subtitulo)}</span>` : ''}</h4>
       <p class="a">${datos}</p>
       <p class="sig">Signatura <strong>${esc(f.signatura || ed.signatura)}</strong></p>
+      ${bibs ? `<p class="a">Está en: ${bibs}</p>` : ''}
     </div>`;
   }).join('');
 
+  const pedido = variasEds ? 'En el mostrador pedí el libro por la signatura de la edición que quieras.'
+                          : 'En el mostrador pedí el libro por su signatura.';
+  // Si se vuelve a pintar la misma obra (llegaron fichas), el acordeón queda como estaba.
+  const edsAbiertas = obraAbierta === o && !!ficha.querySelector('details.eds')?.open;
+  obraAbierta = o;
   ficha.innerHTML = `<div class="box"><button class="close" aria-label="Cerrar">×</button>
     <div class="cover" data-obra="${esc(o.clave)}" style="background-image:${degradado(o.clave)}"><span>${esc(o.titulo)}</span></div>
     <div><h2>${esc(o.titulo)}</h2>
     <p class="a">${esc(o.autor)}</p>
     ${materias.length ? `<div class="tags">${materias.map(m => `<span class="tag" data-m="${esc(m)}" title="Buscar más de este tema">${esc(m)}</span>`).join('')}</div>` : ''}
+    ${filas ? `<p class="a">${pedido}</p>` : ''}
     <h3>Podés encontrarlo en</h3>
     ${filas ? `<ul class="donde">${filas}</ul>` : '<p class="a">El catálogo no lista ejemplares en ninguna biblioteca.</p>'}
-    <h3>${variasEds ? `${o.ediciones.length} ediciones` : 'Edición'}</h3>
-    <p class="a">${variasEds ? 'En el mostrador pedí el libro por la signatura de la edición que quieras.' : 'En el mostrador pedí el libro por su signatura.'}</p>
-    ${ediciones}</div></div>`;
+    <details class="eds"${edsAbiertas ? ' open' : ''}><summary>${variasEds ? `Ver las ${o.ediciones.length} ediciones` : 'Ver la edición'}</summary>
+    ${ediciones}</details></div></div>`;
   ponerPortada(o);
   ficha.querySelector('.close').onclick = () => ficha.close();
   if (!ficha.open) ficha.showModal();
@@ -369,6 +411,13 @@ function abrir(o) {
 
 ficha.addEventListener('click', e => {
   if (e.target === ficha) return ficha.close();
+  const est = e.target.closest('[data-fav]');
+  if (est) {
+    alternarFavorita(Number(est.dataset.fav));
+    abrir(obraAbierta);   // reordena las bibliotecas
+    pintar();             // y actualiza las tarjetas
+    return;
+  }
   const t = e.target.closest('.tag');
   if (!t) return;
   ficha.close();
