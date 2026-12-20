@@ -2,6 +2,8 @@
 
 Frontend amigable para el catálogo de las bibliotecas municipales de Mar del Plata.
 
+Catálogo oficial: https://catalogodelibros.mardelplata.gov.ar/isis/opac/
+
 ## Archivos
 
 - `index.html`: la página (buscador, grilla de tapas, ficha con bibliotecas y signatura).
@@ -79,7 +81,3 @@ con todas las que tienen `lat`/`lng`. Las coordenadas salen del censo de la Bibl
 de OpenStreetMap y de Nominatim (12/2026). Con `aprox: true` solo se ubicó la calle o el barrio, y el mapa las dibuja con un
 punto hueco. Si te confirman una dirección, corregí `lat`/`lng` y sacá `aprox`.
 `cache/bibliotecas_estado.json` guarda cuáles están abiertas (se actualiza con cada ficha).
-
-## Pendiente
-
-- **Disponibilidad del ejemplar** (prestado o en estante): el catálogo no la expone en la ficha.
