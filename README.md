@@ -65,12 +65,18 @@ tarjeta y muestra las cerradas aparte en la ficha.
 es un enlace a Google Maps (solo para las bibliotecas abiertas; si no hay dirección cargada,
 aparece "Buscar en Google Maps", que busca la biblioteca por nombre). Las direcciones que vienen
 solo de un listado viejo de terceros están marcadas `confirmada: false` y la página las muestra
-"a confirmar". Faltan Sierra de los Padres, Villa Victoria y saber cuál Alfonsina Storni es la 89
-y cuál la 92.
+"a confirmar". Falta saber cuál Alfonsina Storni es la 89 y cuál la 92.
 
-El botón "Ver mapa de bibliotecas" abre un mapa (Leaflet + OpenStreetMap, se carga al abrirlo)
-con todas las que tienen `lat`/`lng`. Las coordenadas salen de OpenStreetMap y de Nominatim
-(12/2026). Con `aprox: true` solo se ubicó la calle o el barrio, y el mapa las dibuja con un
+El censo de la Biblioteca Nacional tiene 20 de estas bibliotecas, con nombre completo, contacto y
+coordenadas. Su mapa las carga de
+`https://www.bn.gov.ar/mapa-censo/show.php?provincia=Todas&localidad=Mar%20del%20Plata&nombre=&tipo=Todas`
+(JSON con `bid`, `nombre`, `direccion`, `x` = latitud, `y` = longitud); la ficha de cada una está en
+`https://www.bn.gov.ar/mapa-censo/biblioteca/BIPU<bid>/`.
+
+Mientras no hay búsqueda, la portada muestra un mapa (Leaflet, con el mapa base Esri World Street Map). Al buscar se
+oculta y aparece el enlace "Ver mapa de bibliotecas", que abre el mismo mapa en una ventana,
+con todas las que tienen `lat`/`lng`. Las coordenadas salen del censo de la Biblioteca Nacional,
+de OpenStreetMap y de Nominatim (12/2026). Con `aprox: true` solo se ubicó la calle o el barrio, y el mapa las dibuja con un
 punto hueco. Si te confirman una dirección, corregí `lat`/`lng` y sacá `aprox`.
 `cache/bibliotecas_estado.json` guarda cuáles están abiertas (se actualiza con cada ficha).
 

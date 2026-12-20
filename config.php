@@ -22,13 +22,38 @@ const FILTROS_PERMITIDOS = ['all', 'autor', 'titulo', 'materia', 'coleccion', 'i
  * nombres de antemano o corregirlos. El -1 del catálogo es un marcador.
  */
 const BIBLIOTECAS = [
-    5  => '9 de Julio',
-    18 => 'Villa Victoria',
+    // Nombres completos del censo de la Biblioteca Nacional (bn.gov.ar/mapa-censo, 12/2026), salvo aclaración.
+    1   => 'Pública Municipal Leopoldo Lugones',
+    2   => 'Pública Municipal Nicolás Avellaneda',
+    3   => 'Pública Municipal Sierra de los Padres',
+    4   => 'Pública Municipal Jorge Newbery',
+    5   => 'Pública Municipal 9 de Julio',
+    6   => 'Pública Batán',   // así la nombra Cultura Mar del Plata (folleto de EUDEM, 2026)
+    7   => 'Pública Municipal Mariano Moreno',
+    8   => 'Pública Municipal Laguna de los Padres',
+    12  => 'Pública Municipal Leopoldo Marechal',
+    13  => 'Municipal Especial Parlante para Ciegos',
+    14  => 'Depositaria de las Naciones Unidas y Hábitat',
+    17  => 'Municipal Especializada en Teatro Armando Chulak',   // libraries.org (2024)
+    18  => 'Villa Victoria',
+    19  => 'de Autores Marplatenses',   // en el catálogo, "Escritores Marplatenses" (sección de la Marechal)
+    87  => 'Pública Protegida Rino de Toffoli',
     // Hay dos sedes con el mismo nombre (Acevedo 7595, Aeroparque, y Martínez 4570, Parque
     // Camet) pero no sé qué número es cada una. Cuando se sepa, poner el barrio en vez del número.
-    89 => 'Alfonsina Storni (sede 89)',
-    92 => 'Alfonsina Storni (sede 92)',
-    94 => 'Pública Protegida Almafuerte',   // nombre completo según el censo de la Biblioteca Nacional (BIPU064)
+    89  => 'Alfonsina Storni (sede 89)',
+    90  => 'Pública Protegida Herman Figlas (Bichito de Luz)',   // listado municipal con coordenadas (12/2026)
+    91  => 'Pública Protegida Alonso Crespo',
+    92  => 'Alfonsina Storni (sede 92)',
+    94  => 'Pública Protegida Almafuerte',
+    95  => 'Pública Municipal Manuel Belgrano',
+    96  => 'Pública Protegida Playa Serena',
+    97  => 'Pública Protegida Roberto Arlt',
+    98  => 'Pública Protegida Angel Senger',   // listado municipal
+    99  => 'Pública Protegida Ricardo Rojas',
+    100 => 'Pública Protegida General San Martín',   // listado municipal
+    101 => 'Pública Protegida Alicia Moreau de Justo',   // listado municipal
+    102 => 'Pública Protegida Juan Carlos Castagnino',
+    103 => 'Pública Protegida Estación Chapadmalal',
 ];
 
 /**
@@ -43,37 +68,42 @@ const BIBLIOTECAS = [
  *  - cerrada: motivo, para marcarla cerrada aunque el catálogo la figure abierta.
  *  - abierta: motivo, para marcarla abierta aunque el catálogo la figure cerrada ("open":"0").
  *  - localidad: para las que no están en la ciudad de Mar del Plata.
- *  - lat/lng: para el mapa (OpenStreetMap/Nominatim, 12/2026). aprox = solo se ubicó la calle
- *    o el barrio, no el número. 102 (Castagnino, Estación Camet) no se pudo ubicar.
- * Faltan: 3 Sierra de los Padres, 18 Villa Victoria, y las dos Alfonsina Storni (89 y 92):
+ *  - lat/lng: para el mapa. Las 20 del censo usan sus coordenadas (bn.gov.ar/mapa-censo/show.php,
+ *    12/2026), salvo las que ya estaban ubicadas exactas a menos de 150 m (OpenStreetMap/Nominatim)
+ *    y la 91 (Google Maps). aprox = solo se ubicó la calle o el barrio, no el número.
+ * Faltan las dos Alfonsina Storni (89 y 92):
  * hay dos sedes (Acevedo 7595, Aeroparque, y Martínez 4570, Parque Camet) pero no sé qué
  * número es cada una.
  */
 const BIBLIOTECAS_INFO = [
-    1   => ['direccion' => 'Ayolas 3813', 'barrio' => 'Villa Lourdes (Puerto)', 'tel' => '(0223) 489-1260', 'confirmada' => true, 'lat' => -38.040715, 'lng' => -57.552484],
+    1   => ['direccion' => 'Ayolas 3813', 'barrio' => 'Villa Lourdes (Puerto)', 'tel' => '(0223) 489-1260', 'web' => 'https://www.facebook.com/187355031840120', 'confirmada' => true, 'lat' => -38.040715, 'lng' => -57.552484],
     2   => ['direccion' => 'Joaquín V. González 1918', 'barrio' => 'Caisamar', 'tel' => '(0223) 471-1309', 'whatsapp' => '223 696-9659', 'email' => 'biblioavellaneda@gmail.com', 'web' => 'https://www.instagram.com/amigos_biblio_avellaneda/', 'confirmada' => true, 'lat' => -37.951576, 'lng' => -57.560109],
-    4   => ['direccion' => 'Paraguay 2280', 'barrio' => 'Jorge Newbery', 'tel' => '(0223) 487-5999', 'confirmada' => true, 'lat' => -37.960611, 'lng' => -57.603265, 'aprox' => true],
-    5   => ['direccion' => 'Estado de Israel 1100', 'barrio' => 'Villa 9 de Julio', 'tel' => '(0223) 499-6364', 'confirmada' => true, 'lat' => -37.972202, 'lng' => -57.586951],
-    6   => ['direccion' => 'Calle 136 entre 153 y 155', 'localidad' => 'Batán', 'tel' => '(0223) 464-1483', 'confirmada' => false, 'lat' => -38.007974, 'lng' => -57.710442, 'aprox' => true],
-    7   => ['direccion' => 'Marconi 2000', 'barrio' => 'Don Bosco', 'tel' => '(0223) 499-6309', 'confirmada' => true, 'lat' => -37.988477, 'lng' => -57.574914],
-    8   => ['direccion' => 'Junto a la Reducción del Pilar', 'localidad' => 'Laguna de los Padres', 'tel' => '(0223) 469-4022', 'confirmada' => false, 'lat' => -37.941147, 'lng' => -57.727371, 'aprox' => true],
-    9   => ['direccion' => 'Av. Libertad 5275', 'barrio' => 'Villa Primera', 'confirmada' => false, 'lat' => -37.97231, 'lng' => -57.58473, 'aprox' => true],
-    12  => ['direccion' => '25 de Mayo 3108', 'barrio' => 'Centro', 'tel' => '223 542-3677 (WhatsApp)', 'confirmada' => true, 'lat' => -37.99548, 'lng' => -57.551032],
-    13  => ['direccion' => 'Alte. Brown 3600', 'barrio' => 'Plaza Peralta Ramos', 'tel' => '(0223) 491-5951', 'confirmada' => true, 'lat' => -37.998619, 'lng' => -57.561926],
-    16  => ['direccion' => '25 de Mayo 3172 (Biblioteca de Música)', 'barrio' => 'Centro', 'confirmada' => false, 'lat' => -37.995012, 'lng' => -57.551344],
-    19  => ['direccion' => '9 de Julio 3276 (La Casa del Movimiento)', 'barrio' => 'Centro', 'confirmada' => false, 'lat' => -37.99358, 'lng' => -57.551765],
-    87  => ['direccion' => 'Tripulantes del Fournier 5450', 'barrio' => 'El Progreso', 'confirmada' => false, 'lat' => -38.036831, 'lng' => -57.575273],
-    88  => ['direccion' => 'Los Eucaliptos 642', 'barrio' => 'Bosque Alegre', 'tel' => '223 346-3190 (WhatsApp)', 'web' => 'https://www.instagram.com/bibliobosquealegre/', 'confirmada' => true, 'lat' => -38.005771, 'lng' => -57.590754],
-    90  => ['direccion' => 'Dellepiane 2431', 'barrio' => 'Florencio Sánchez', 'confirmada' => false, 'lat' => -38.03895, 'lng' => -57.586959],
-    91  => ['direccion' => 'Nápoles 6825', 'barrio' => 'El Martillo', 'confirmada' => false, 'lat' => -38.03236, 'lng' => -57.593099],
+    3   => ['direccion' => 'Padre Luis Varetto 251', 'localidad' => 'Sierra de los Padres', 'email' => 'bibliotecapulicasierras@outlook.com', 'web' => 'https://www.facebook.com/100010682139647', 'confirmada' => true, 'lat' => -37.9155979, 'lng' => -57.7442923],
+    4   => ['direccion' => 'Paraguay 2280', 'barrio' => 'Jorge Newbery', 'tel' => '(0223) 487-5999', 'email' => 'bib.newbery@mardelplata.gov.ar', 'confirmada' => true, 'lat' => -37.9727134, 'lng' => -57.6127442],
+    5   => ['direccion' => 'Estado de Israel 1100', 'barrio' => 'Villa 9 de Julio', 'tel' => '(0223) 499-6364', 'email' => 'biblioteca9dejuliomgp@gmail.com', 'web' => 'https://www.facebook.com/bibliotecamunicipal9dejuliomdp', 'confirmada' => true, 'lat' => -37.972202, 'lng' => -57.586951],
+    6   => ['direccion' => 'Calle 136 entre 153 y 155', 'localidad' => 'Batán', 'tel' => '(0223) 464-1483', 'confirmada' => true, 'lat' => -38.0069375, 'lng' => -57.7103125],
+    7   => ['direccion' => 'Marconi 2000', 'barrio' => 'Don Bosco', 'tel' => '(0223) 499-6309', 'email' => 'bibliomarianomoreno30@gmail.com', 'confirmada' => true, 'lat' => -37.988477, 'lng' => -57.574914],
+    8   => ['direccion' => 'Predio lindero a la Reducción del Pilar', 'localidad' => 'Laguna de los Padres', 'tel' => '(0223) 469-4022', 'confirmada' => true, 'lat' => -37.939868, 'lng' => -57.7198991],
+    9   => ['direccion' => 'Av. Libertad 5265', 'barrio' => 'Villa Primera', 'confirmada' => true, 'lat' => -37.9800625, 'lng' => -57.5690625],
+    12  => ['direccion' => '25 de Mayo 3108', 'barrio' => 'Centro', 'tel' => '(0223) 499-7878', 'whatsapp' => '223 542-3677', 'email' => 'bib.marechal@mardelplata.gov.ar', 'confirmada' => true, 'lat' => -37.99548, 'lng' => -57.551032],
+    13  => ['direccion' => 'Alte. Brown 3600', 'barrio' => 'Plaza Peralta Ramos', 'tel' => '(0223) 491-5951', 'email' => 'bibliotecaparlantemdp@gmail.com', 'web' => 'https://www.facebook.com/biblioteca.parlante', 'confirmada' => true, 'lat' => -37.998619, 'lng' => -57.561926],
+    14  => ['direccion' => 'Olavarría 2508', 'barrio' => 'Estación Terminal', 'tel' => '(0223) 451-5795', 'email' => 'bib.nacionesunidas@mardelplata.gov.ar', 'web' => 'https://www.instagram.com/bib.nacionesunidas/', 'confirmada' => true, 'lat' => -38.0121214, 'lng' => -57.5400389],
+    16  => ['direccion' => '25 de Mayo 3172 (en la Fundación Papelnonos)', 'barrio' => 'Centro', 'confirmada' => true, 'lat' => -37.9949375, 'lng' => -57.5511875],
+    17  => ['direccion' => 'Olavarría 2508', 'barrio' => 'Estación Terminal', 'tel' => '(0223) 451-9621', 'email' => 'bibliotecamunicipalchulak@gmail.com', 'web' => 'https://www.facebook.com/bibliotecamunicipalchulak', 'confirmada' => true, 'lat' => -38.0121875, 'lng' => -57.5400625],
+    18  => ['direccion' => 'Matheu 1851 (Centro Cultural Victoria Ocampo)', 'barrio' => 'Divino Rostro', 'tel' => '(0223) 455-6518', 'whatsapp' => '223 634-9800', 'email' => 'educacion.ccvo@mardelplata.gov.ar', 'confirmada' => true, 'lat' => -38.0197027, 'lng' => -57.5527574],
+    19  => ['direccion' => '25 de Mayo 3108, primer piso (en la Biblioteca Leopoldo Marechal)', 'barrio' => 'Centro', 'abierta' => 'Es una sección de la Marechal y tiene actividades (club de lectura, 2026); el catálogo la marca "open":"0"', 'confirmada' => true, 'lat' => -37.99548, 'lng' => -57.551032],
+    87  => ['direccion' => 'Tripulantes del Fournier 5450', 'barrio' => 'El Progreso', 'email' => 'bibliotecatoffoli@gmail.com', 'confirmada' => true, 'lat' => -38.036831, 'lng' => -57.575273],
+    88  => ['direccion' => 'Los Eucaliptos 642', 'barrio' => 'Bosque Alegre', 'tel' => '(0223) 419-2027', 'whatsapp' => '223 346-3190', 'email' => 'bibliogladyssmith@gmail.com', 'web' => 'https://www.instagram.com/bibliobosquealegre/', 'confirmada' => true, 'lat' => -38.00795567, 'lng' => -57.59000439],
+    90  => ['direccion' => 'Dellepiane 2431', 'barrio' => 'Florencio Sánchez', 'confirmada' => true, 'lat' => -38.03913319, 'lng' => -57.58694939],
+    91  => ['direccion' => 'Nápoles 6825', 'barrio' => 'El Martillo', 'horario' => 'Lunes a viernes de 9 a 16 h', 'tel' => '223 601-1862', 'email' => 'bib.crespo@mardelplata.gov.ar', 'web' => 'https://www.instagram.com/bibliotecaalonsocrespo/', 'confirmada' => true, 'lat' => -38.0324378, 'lng' => -57.5930816],
     94  => ['direccion' => 'Primera Junta 6521', 'barrio' => 'Almafuerte', 'tel' => '(0223) 470-1115', 'email' => 'bib.almafuerte@mardelplata.gov.ar', 'confirmada' => true, 'lat' => -37.99372, 'lng' => -57.597974],
-    95  => ['direccion' => 'Yapeyú 1463', 'barrio' => 'General Belgrano', 'tel' => '(0223) 465-1357', 'confirmada' => true, 'lat' => -37.997462, 'lng' => -57.625237, 'aprox' => true],
-    96  => ['direccion' => 'Calle 11 N° 350', 'barrio' => 'Playa Serena', 'confirmada' => false, 'lat' => -38.103243, 'lng' => -57.584218, 'aprox' => true],
-    97  => ['direccion' => 'La Salle 545', 'barrio' => 'Los Pinares', 'confirmada' => true, 'lat' => -37.95913, 'lng' => -57.576424],
-    98  => ['direccion' => 'Marcelo T. de Alvear 2640', 'barrio' => 'Cerrito Sur', 'confirmada' => false, 'lat' => -38.048515, 'lng' => -57.576786, 'aprox' => true],
-    99  => ['direccion' => 'Galicia 2428', 'barrio' => 'Gral. San Martín', 'confirmada' => false, 'lat' => -38.043674, 'lng' => -57.580595],
-    100 => ['direccion' => 'Brigadier Emilio Gómez y López de Gomara', 'barrio' => 'López de Gomara', 'confirmada' => false, 'lat' => -37.959118, 'lng' => -57.582992, 'aprox' => true],
-    101 => ['direccion' => 'La Golondrina 136', 'barrio' => 'Jardín de Peralta Ramos', 'cerrada' => 'Se jubiló su bibliotecaria (dato de un vecino, 12/2026)', 'confirmada' => false, 'lat' => -38.068385, 'lng' => -57.566025, 'aprox' => true],
-    102 => ['direccion' => 'Pedro Camet 1125', 'barrio' => 'Estación Camet', 'confirmada' => false],
-    103 => ['direccion' => 'Av. F y calle 7', 'barrio' => 'Estación Chapadmalal', 'confirmada' => false, 'lat' => -38.03694, 'lng' => -57.71174, 'aprox' => true],
+    95  => ['direccion' => 'Yapeyú 1463', 'barrio' => 'General Belgrano', 'tel' => '(0223) 465-1357', 'email' => 'bibliotecambelgrano@gmail.com', 'confirmada' => true, 'lat' => -37.9975217, 'lng' => -57.6244665],
+    96  => ['direccion' => 'Calle 445 N° 350', 'barrio' => 'Playa Serena', 'email' => 'bibliotecaplayaserena@gmail.com', 'web' => 'https://www.instagram.com/bibliotecaplayaserena/', 'confirmada' => true, 'lat' => -38.1056476, 'lng' => -57.58211],
+    97  => ['direccion' => 'La Salle 545', 'barrio' => 'Los Pinares', 'tel' => '(0223) 477-4250', 'email' => 'arltbiblioteca@gmail.com', 'web' => 'https://www.facebook.com/profile.php?id=301433917420698', 'confirmada' => true, 'lat' => -37.95913, 'lng' => -57.576424],
+    98  => ['direccion' => 'Marcelo T. de Alvear 2640', 'barrio' => 'Cerrito Sur', 'confirmada' => true, 'lat' => -38.04977581, 'lng' => -57.57616581],
+    99  => ['direccion' => 'Galicia 2428', 'barrio' => 'Gral. San Martín', 'email' => 'bib.rojas@mardelplata.gov.ar', 'confirmada' => true, 'lat' => -38.043674, 'lng' => -57.580595],
+    100 => ['direccion' => 'Luzuriaga y López de Gomara', 'barrio' => 'López de Gomara', 'confirmada' => true, 'lat' => -37.95240745, 'lng' => -57.58394459],
+    101 => ['direccion' => 'Comandante Luis Piedrabuena 6800', 'barrio' => 'Jardín de Peralta Ramos', 'tel' => '(0223) 467-3146', 'cerrada' => 'Se jubiló su bibliotecaria (dato de un vecino, 12/2026)', 'confirmada' => true, 'lat' => -38.06680086, 'lng' => -57.56216278],
+    102 => ['direccion' => 'Pedro Camet 1125', 'barrio' => 'Estación Camet', 'email' => 'bib.castagnino@mardelplata.gov.ar', 'confirmada' => true, 'lat' => -37.8920309, 'lng' => -57.6018358],
+    103 => ['direccion' => 'Av. F entre calles 7 y 9', 'localidad' => 'Estación Chapadmalal', 'tel' => '(0223) 464-0557', 'email' => 'bib.chapadmalal@mardelplata.gov.ar', 'confirmada' => true, 'lat' => -38.0369305, 'lng' => -57.7131328],
 ];
