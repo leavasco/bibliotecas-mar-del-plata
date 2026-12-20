@@ -1,4 +1,4 @@
-# Libros de Mar del Plata
+# Bibliotecas de Mar del Plata
 
 Frontend amigable para el catálogo de las bibliotecas municipales de Mar del Plata.
 
