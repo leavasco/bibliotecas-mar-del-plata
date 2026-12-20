@@ -50,6 +50,11 @@ Además, `config.php` puede marcar una biblioteca cerrada aunque el catálogo di
 (campo `cerrada` en `BIBLIOTECAS_INFO`, con el motivo). Así está Alicia Moreau de Justo (101):
 se jubiló su bibliotecaria (dato de un vecino, 12/2026).
 
+Al revés, el campo `abierta` (también con el motivo) la marca abierta aunque el catálogo diga 0.
+Así está Escritores Marplatenses (19): es la Biblioteca de Autores Marplatenses, una sección en el
+primer piso de la Marechal que sigue con actividades (2026). Sus libros llevan signatura "MDP …".
+Esto también se aplica a las fichas ya guardadas en `cache/`.
+
 `api.php` lo devuelve como `abierta` (true/false). La página cuenta solo las abiertas en cada
 tarjeta y muestra las cerradas aparte en la ficha.
 

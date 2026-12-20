@@ -48,7 +48,7 @@ try {
             $estado = leerCache('bibliotecas_estado', PHP_INT_MAX) ?? [];
             $salida = [];
             foreach ($nombres + BIBLIOTECAS_INFO as $id => $_) {
-                $salida[$id] = ['nombre' => BIBLIOTECAS[$id] ?? $nombres[$id] ?? null, 'abierta' => empty(BIBLIOTECAS_INFO[$id]['cerrada']) ? ($estado[$id] ?? null) : false]
+                $salida[$id] = ['nombre' => BIBLIOTECAS[$id] ?? $nombres[$id] ?? null, 'abierta' => abiertaSegunConfig($id, $estado[$id] ?? null)]
                     + (BIBLIOTECAS_INFO[$id] ?? []);
             }
             responder($salida);
@@ -183,6 +183,11 @@ function ficha(string $mfn): array
     $clave = 'ficha2_' . $mfn;   // v2: incluye 'abierta' por biblioteca
     if ($hit = leerCache($clave, CACHE_TTL_FICHA)) {
         $hit['editorial'] ??= editorialDe($hit['imprenta'] ?? null);   // fichas guardadas antes de este campo
+        // Lo que config.php diga de cada biblioteca (nombre, abierta/cerrada) vale también para fichas guardadas.
+        foreach ($hit['bibliotecas'] ?? [] as $i => $b) {
+            $hit['bibliotecas'][$i]['abierta'] = abiertaSegunConfig((int)$b['id'], $b['abierta'] ?? true);
+            $hit['bibliotecas'][$i]['nombre']  = BIBLIOTECAS[(int)$b['id']] ?? $b['nombre'];
+        }
         return $hit;
     }
 
@@ -223,8 +228,8 @@ function ficha(string $mfn): array
             'inventario' => $b['value'] ?? null,
             // "open" es fijo por biblioteca: vale lo mismo en todos los libros y a cualquier hora.
             // 0 = biblioteca cerrada o fuera de servicio (no indica si el ejemplar está prestado).
-            // config.php puede marcarla cerrada aunque el catálogo diga que no.
-            'abierta'    => ($b['open'] ?? '1') !== '0' && empty(BIBLIOTECAS_INFO[$codigo]['cerrada']),
+            // config.php puede marcarla cerrada o abierta aunque el catálogo diga otra cosa.
+            'abierta'    => abiertaSegunConfig($codigo, ($b['open'] ?? '1') !== '0'),
         ];
     }
     aprenderBibliotecas($bibliotecas);
@@ -281,6 +286,22 @@ function esFicha(?array $json): bool
         }
     }
     return false;
+}
+
+/**
+ * Si la biblioteca está abierta: manda config.php ('cerrada' o 'abierta' con el motivo) y si no
+ * dice nada, vale lo del catálogo ($catalogo puede ser null si todavía no se vio en ninguna ficha).
+ */
+function abiertaSegunConfig(int $id, ?bool $catalogo): ?bool
+{
+    $info = BIBLIOTECAS_INFO[$id] ?? [];
+    if (!empty($info['cerrada'])) {
+        return false;
+    }
+    if (!empty($info['abierta'])) {
+        return true;
+    }
+    return $catalogo;
 }
 
 /** Nombres de bibliotecas aprendidos de las fichas ya vistas (código => nombre). */

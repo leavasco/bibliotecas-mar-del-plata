@@ -41,6 +41,7 @@ const BIBLIOTECAS = [
  *    poner "(WhatsApp)" al final de 'tel'.
  *  - horario: días y horas de atención, como texto (opcional).
  *  - cerrada: motivo, para marcarla cerrada aunque el catálogo la figure abierta.
+ *  - abierta: motivo, para marcarla abierta aunque el catálogo la figure cerrada ("open":"0").
  *  - localidad: para las que no están en la ciudad de Mar del Plata.
  *  - lat/lng: para el mapa (OpenStreetMap/Nominatim, 12/2026). aprox = solo se ubicó la calle
  *    o el barrio, no el número. 102 (Castagnino, Estación Camet) no se pudo ubicar.
