@@ -208,10 +208,15 @@ const datosLugar = (d, mapa) => {
   const enlace = texto => `<a class="dir" href="${mapa}" target="_blank" rel="noopener" title="Ver en Google Maps">${texto}</a>`;
   if (!lugar) lugar = 'Dirección no cargada' + (mapa ? ' · ' + enlace('Buscar en Google Maps') : '');
   else if (mapa) lugar = enlace(lugar);
-  const web = d.web ? ` · <a href="${esc(d.web)}" target="_blank" rel="noopener">${d.web.includes('instagram') ? 'Instagram' : 'Sitio web'}</a>` : '';
-  const email = d.email ? ` · <a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : '';
-  return lugar + (d.direccion && !d.confirmada ? ' <em>(a confirmar)</em>' : '') + (d.tel ? ' · Tel. ' + telefono(d.tel) : '')
-    + (d.whatsapp ? ' · ' + telefono(d.whatsapp + ' (WhatsApp)') : '') + email + web;
+  // Contacto en otro renglón: teléfono, WhatsApp, redes y, al final, el correo.
+  const contacto = [
+    d.tel ? 'Tel. ' + telefono(d.tel) : '',
+    d.whatsapp ? telefono(d.whatsapp + ' (WhatsApp)') : '',
+    d.web ? `<a href="${esc(d.web)}" target="_blank" rel="noopener">${d.web.includes('instagram') ? 'Instagram' : d.web.includes('facebook') ? 'Facebook' : 'Sitio web'}</a>` : '',
+    d.email ? `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : '',
+  ].filter(Boolean).join(' · ');
+  return lugar + (d.direccion && !d.confirmada ? ' <em>(a confirmar)</em>' : '') + (d.horario ? ' · ' + esc(d.horario) : '')
+    + (contacto ? '<br>' + contacto : '');
 };
 // "(0223) 489-1260" -> número que llama; "223 346-3190 (WhatsApp)" -> además "WhatsApp" abre el chat.
 // Formato internacional de Argentina: +54 + característica sin 0 (+ 9 para WhatsApp en celulares).

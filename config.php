@@ -39,6 +39,7 @@ const BIBLIOTECAS = [
  *  - web, email: sitio o red social, y correo de la biblioteca (opcionales).
  *  - whatsapp: número de WhatsApp cuando es distinto del teléfono. Si es el mismo, alcanza con
  *    poner "(WhatsApp)" al final de 'tel'.
+ *  - horario: días y horas de atención, como texto (opcional).
  *  - cerrada: motivo, para marcarla cerrada aunque el catálogo la figure abierta.
  *  - localidad: para las que no están en la ciudad de Mar del Plata.
  *  - lat/lng: para el mapa (OpenStreetMap/Nominatim, 12/2026). aprox = solo se ubicó la calle
