@@ -58,6 +58,8 @@ li a.dir:hover{color:var(--accent)}
 .mapa-box h2{margin:0 0 12px;font-size:22px}
 #mapaLienzo{height:min(70vh,560px);border-radius:12px;background:var(--chip)}
 #mapaNota{margin-top:10px}
+.mapa-inicio{margin-top:8px}
+.mapa-inicio h2{margin:0 0 12px;font-size:20px}
 #mapaLienzo .leaflet-popup-content{font:14px/1.4 system-ui,sans-serif}
 #mapaLienzo .leaflet-popup-content a{color:#d2552d;font-weight:600}
 .dot.hueca{background:none;border:2px dashed;width:10px;height:10px}
@@ -97,7 +99,7 @@ th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;le
 <header><div class="wrap">
 <h1>Bibliotecas municipales de Mar del Plata</h1>
 <p class="sub">Buscá un libro, mirá la tapa y enterate en qué biblioteca está para ir a pedirlo.
-<button type="button" class="enlace" id="verMapa">Ver mapa de bibliotecas</button></p>
+<button type="button" class="enlace" id="verMapa" hidden>Ver mapa de bibliotecas</button></p>
 <p class="fuente">Los datos salen del <a href="https://catalogodelibros.mardelplata.gov.ar/isis/opac/" target="_blank" rel="noopener">catálogo oficial de las Bibliotecas Municipales de Mar del Plata</a>.</p>
 <form id="f">
 <select id="campo" aria-label="Buscar en">
@@ -113,7 +115,10 @@ th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;le
 <p class="estado" id="estado"></p>
 </div></header>
 
-<main class="wrap"><div class="chips" id="chips"></div><div class="grid" id="grid"></div></main>
+<main class="wrap">
+<!-- Sin búsqueda se ve el mapa acá; al buscar se oculta y el mapa pasa a abrirse con "Ver mapa de bibliotecas". -->
+<section id="mapaInicio" class="mapa-inicio"><h2>Dónde están las bibliotecas</h2></section>
+<div class="chips" id="chips"></div><div class="grid" id="grid"></div></main>
 
 <dialog id="ficha"></dialog>
 <dialog id="mapa" class="mapa"><div class="mapa-box"><button class="close" aria-label="Cerrar">×</button>
@@ -253,6 +258,9 @@ document.getElementById('f').addEventListener('submit', async e => {
   e.preventDefault();
   const q = document.getElementById('q').value.trim();
   if (!q) return;
+  // Con la primera búsqueda el mapa deja la portada y queda a mano en el enlace.
+  document.getElementById('mapaInicio').hidden = true;
+  document.getElementById('verMapa').hidden = false;
   const yo = ++busqueda;
   estado.textContent = 'Buscando…';
   grid.innerHTML = ''; chips.innerHTML = ''; filtro = '';
@@ -429,15 +437,26 @@ ficha.addEventListener('click', e => {
   document.getElementById('f').requestSubmit();
 });
 
-// ---- Mapa de todas las bibliotecas (Leaflet + OpenStreetMap, se carga recién al abrirlo) ----
+// ---- Mapa de todas las bibliotecas (Leaflet + OpenStreetMap) ----
+// Un solo mapa: arranca en la portada (#mapaInicio) y, después de buscar, se muda al diálogo.
 const mapaDlg = document.getElementById('mapa');
-let mapa = null;
+const mapaCuerpo = document.querySelector('.mapa-cuerpo');
+let mapa = null, mapaCargando = null;
 const cargar = (tag, attrs) => new Promise((ok, mal) =>
   document.head.appendChild(Object.assign(document.createElement(tag), attrs, {onload: ok, onerror: mal})));
 
-document.getElementById('verMapa').addEventListener('click', async () => {
-  mapaDlg.showModal();
+// Pone el mapa en 'lugar' y lo arma la primera vez (o lo reacomoda si ya estaba).
+function mostrarMapa(lugar) {
+  lugar.appendChild(mapaCuerpo);
   if (mapa) return mapa.invalidateSize();
+  mapaCargando ??= iniciarMapa().finally(() => { mapaCargando = null; });
+}
+document.getElementById('verMapa').addEventListener('click', () => {
+  mapaDlg.showModal();
+  mostrarMapa(mapaDlg.querySelector('.mapa-box'));
+});
+
+async function iniciarMapa() {
   try {
     await Promise.all([
       cargar('link', {rel: 'stylesheet', href: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'}),
@@ -448,9 +467,15 @@ document.getElementById('verMapa').addEventListener('click', async () => {
     document.getElementById('mapaLienzo').textContent = 'No pude cargar el mapa. Probá de nuevo en un rato.';
     return;
   }
-  mapa = L.map('mapaLienzo').setView([-38.0, -57.6], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  // zoomSnap 0.5: permite acercar de a medio paso (el encuadre inicial lo usa).
+  mapa = L.map('mapaLienzo', {zoomSnap: 0.5}).setView([-38.0, -57.6], 12);
+  // Mapa base: Esri World Street Map (sin clave; colores más suaves que OpenStreetMap y letra grande).
+  // Ojo con el orden: Esri pide {y} antes que {x}. CARTO (Voyager/Positron) ahora exige clave.
+  // Para volver al de OpenStreetMap: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' con
+  // maxZoom 19 y el crédito de OpenStreetMap.
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    attribution: 'Mapa &copy; <a href="https://www.esri.com/">Esri</a> y colaboradores (HERE, Garmin, USGS, OpenStreetMap y otros)',
   }).addTo(mapa);
   const css = getComputedStyle(document.documentElement);
   const color = {abierta: css.getPropertyValue('--accent').trim(), cerrada: css.getPropertyValue('--muted').trim()};
@@ -467,24 +492,29 @@ document.getElementById('verMapa').addEventListener('click', async () => {
     const m = L.circleMarker([d.lat, d.lng], {
       radius: abiertaB ? 9 : 6, color: c, weight: 2, dashArray: d.aprox ? '3 3' : null,
       fillColor: c, fillOpacity: d.aprox ? 0.15 : 0.85,
-    }).addTo(mapa).bindPopup(`<strong>${esc(b.nombre)}</strong>${abiertaB ? '' : ' · cerrada'}<br>
-      ${datosLugar(d)}${d.aprox ? '<br><em>Ubicación aproximada en el mapa.</em>' : ''}<br>
-      <a href="${mapaDe(b)}" target="_blank" rel="noopener">Cómo llegar</a>`);
+    }).addTo(mapa).bindPopup(`<strong>${esc(conPrefijo(b.nombre))}</strong>${abiertaB ? '' : ' · cerrada'}<br>
+      ${datosLugar(d, mapaDe(b))}${d.aprox ? '<br><em>Ubicación aproximada en el mapa.</em>' : ''}`);
     m.on('click', () => marcar(b.id));
     marcadores.set(b.id, m);
-    puntos.push([d.lat, d.lng]);
+    // El encuadre inicial es la ciudad: las de otras localidades (Batán, Sierra y Laguna de los
+    // Padres, Estación Chapadmalal) quedan en el mapa pero fuera de la vista al abrirlo.
+    if (!d.localidad) puntos.push([d.lat, d.lng]);
   });
-  if (puntos.length) mapa.fitBounds(puntos, {padding: [24, 24]});
+  // Encuadra la ciudad y acerca medio paso más: las puntas (Camet, Playa Serena) pueden quedar
+  // justo en el borde o apenas afuera.
+  if (puntos.length) {
+    mapa.fitBounds(puntos, {padding: [16, 16]});
+    mapa.setZoom(mapa.getZoom() + 0.5, {animate: false});
+  }
 
   // Listado al costado (abajo en el celular): abiertas con sus datos, cerradas al final.
   const item = b => {
     const abiertaB = b.d.abierta !== false;
     const nombre = marcadores.has(b.id)
-      ? `<button type="button" class="ir" data-id="${b.id}">${esc(b.nombre)}</button>`
-      : `<strong>${esc(b.nombre)}</strong>`;
+      ? `<button type="button" class="ir" data-id="${b.id}">${esc(conPrefijo(b.nombre))}</button>`
+      : `<strong>${esc(conPrefijo(b.nombre))}</strong>`;
     return `<li data-id="${b.id}"${abiertaB ? '' : ' class="cerrada"'}>${nombre}
-      ${abiertaB ? `<p class="a">${datosLugar(b.d)}${marcadores.has(b.id) ? '' : ' · <em>sin ubicar en el mapa</em>'}</p>
-        <a href="${mapaDe(b)}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</li>`;
+      ${abiertaB ? `<p class="a">${datosLugar(b.d, mapaDe(b))}${marcadores.has(b.id) ? '' : ' · <em>sin ubicar en el mapa</em>'}</p>` : ''}</li>`;
   };
   const abiertas = bibs.filter(b => b.d.abierta !== false), cerradasB = bibs.filter(b => b.d.abierta === false);
   const lista = document.getElementById('mapaLista');
@@ -511,7 +541,8 @@ document.getElementById('verMapa').addEventListener('click', async () => {
     `<span class="dot" style="background:${color.abierta}"></span>Abierta
      <span class="dot" style="background:${color.cerrada};margin-left:12px"></span>Cerrada
      <span class="dot hueca" style="border-color:${color.abierta};margin-left:12px"></span>Ubicación aproximada`;
-});
+}
+mostrarMapa(document.getElementById('mapaInicio'));
 mapaDlg.addEventListener('click', e => { if (e.target === mapaDlg) mapaDlg.close(); });
 mapaDlg.querySelector('.close').onclick = () => mapaDlg.close();
 </script>
