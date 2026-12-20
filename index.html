@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libros de Mar del Plata</title>
+<style>
+:root{--bg:#fbf7f2;--surface:#fff;--ink:#1f1b16;--muted:#6b6258;--line:#e7dfd4;--accent:#d2552d;--ok:#2f7d4f;--warn:#b26b00;--chip:#f1e9df}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14161a;--surface:#1d2026;--ink:#f1ede6;--muted:#a39a8f;--line:#2c3038;--accent:#ff7a4d;--ok:#5cc489;--warn:#f0b04a;--chip:#262a31}}
+:root[data-theme="dark"]{--bg:#14161a;--surface:#1d2026;--ink:#f1ede6;--muted:#a39a8f;--line:#2c3038;--accent:#ff7a4d;--ok:#5cc489;--warn:#f0b04a;--chip:#262a31}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header .wrap{padding-top:28px;padding-bottom:8px}
+.kicker{margin:0;color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+h1{margin:4px 0 6px;font-size:clamp(28px,6vw,44px);line-height:1.1}
+.sub{margin:0 0 4px;color:var(--muted)}
+.fuente{margin:0 0 16px;color:var(--muted);font-size:13px}
+.fuente a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
+.fuente a:hover{color:var(--accent)}
+form{display:flex;gap:8px}
+select{padding:0 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:15px}
+input{flex:1;min-width:0;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px}
+button{padding:0 20px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 14px;border-radius:999px;font-size:14px;font-weight:400}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tags span{cursor:pointer;background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px}
+.estado{color:var(--muted);margin:18px 0 0;min-height:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px;margin:16px 0 48px}
+.card{all:unset;cursor:pointer;display:block}
+.cover{aspect-ratio:2/3;border-radius:10px;background-size:cover;background-position:center;box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;overflow:hidden;transition:transform .15s}
+.card:hover .cover,.card:focus-visible .cover{transform:translateY(-3px)}
+.cover span{position:absolute;inset:auto 0 0 0;padding:10px;color:#fff;font-weight:700;font-size:14px;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.cover.con-tapa span{display:none}
+.t{margin:8px 0 0;font-weight:600;font-size:15px;line-height:1.25}
+.a{margin:2px 0 0;color:var(--muted);font-size:13px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+dialog{border:0;border-radius:18px;padding:0;max-width:720px;width:calc(100% - 32px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog.mapa{max-width:1120px}
+.mapa-cuerpo{display:grid;gap:16px}
+@media (min-width:760px){.mapa-cuerpo{grid-template-columns:1fr 320px}.mapa-lista{max-height:min(70vh,560px);overflow-y:auto;padding-right:4px}}
+.mapa-lista ul{list-style:none;margin:0;padding:0;font-size:14px}
+.mapa-lista li{padding:10px 8px;border-bottom:1px solid var(--line);border-radius:8px}
+.mapa-lista li.activa{background:var(--chip)}
+.mapa-lista li.cerrada{padding:6px 8px;color:var(--muted)}
+.mapa-lista .a{margin:2px 0 4px}
+.mapa-lista a{color:var(--accent);font-weight:600}
+.mapa-lista li.cerrada .ir{color:var(--muted);font-weight:500}
+.mapa-lista .ir{all:unset;cursor:pointer;font-weight:700;color:var(--ink)}
+.mapa-lista .ir:hover,.mapa-lista .ir:focus-visible{color:var(--accent);text-decoration:underline}
+li a.dir{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+li a.dir:hover{color:var(--accent)}
+.mapa-lista .cuenta{margin:12px 8px 4px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.mapa-lista .cuenta:first-child{margin-top:0}
+.mapa-box{padding:20px;position:relative}
+.mapa-box h2{margin:0 0 12px;font-size:22px}
+#mapaLienzo{height:min(70vh,560px);border-radius:12px;background:var(--chip)}
+#mapaNota{margin-top:10px}
+#mapaLienzo .leaflet-popup-content{font:14px/1.4 system-ui,sans-serif}
+#mapaLienzo .leaflet-popup-content a{color:#d2552d;font-weight:600}
+.dot.hueca{background:none;border:2px dashed;width:10px;height:10px}
+button.enlace{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.box{display:grid;grid-template-columns:140px 1fr;gap:20px;padding:20px;position:relative}
+@media (max-width:560px){.box{grid-template-columns:1fr}.box .cover{max-width:160px}}
+.close{position:absolute;top:8px;right:12px;background:none;color:var(--muted);font-size:26px;padding:0 6px}
+.box h2{margin:0;font-size:24px;line-height:1.2}
+.resumen{margin:12px 0 0;font-size:15px}
+.ed{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:12px}
+.ed h4{margin:0;font-size:15px}
+.box h3{margin:20px 0 0;font-size:16px}
+.donde{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+.donde li{padding:10px 0;border-bottom:1px solid var(--line)}
+.donde li:last-child{border-bottom:0}
+.donde .fila{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.donde .a{margin:2px 0 0}
+.donde a{color:var(--accent);font-weight:600;white-space:nowrap}
+.donde li.cerrada,.donde li.cerrada strong{color:var(--muted);font-weight:500}
+.donde li.cerrada .fila span{font-size:13px}
+.sig{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.sig strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.inv{margin:2px 0 0;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<p class="kicker">Bibliotecas municipales · Mar del Plata</p>
+<h1>¿Qué querés leer hoy?</h1>
+<p class="sub">Buscá un libro, mirá la tapa y enterate en qué biblioteca está para ir a pedirlo.
+<button type="button" class="enlace" id="verMapa">Ver mapa de bibliotecas</button></p>
+<p class="fuente">Los datos salen del <a href="https://catalogodelibros.mardelplata.gov.ar/isis/opac/" target="_blank" rel="noopener">catálogo oficial de las Bibliotecas Municipales de Mar del Plata</a>.</p>
+<form id="f">
+<select id="campo" aria-label="Buscar en">
+<option value="all">Todo</option>
+<option value="autor">Autor</option>
+<option value="titulo">Título</option>
+<option value="materia">Tema</option>
+<option value="coleccion">Colección</option>
+<option value="isbn">ISBN</option>
+<option value="idioma">Idioma</option>
+</select>
+<input id="q" type="search" placeholder="Título, autor o tema…" aria-label="Buscar" autofocus><button>Buscar</button></form>
+<p class="estado" id="estado"></p>
+</div></header>
+
+<main class="wrap"><div class="chips" id="chips"></div><div class="grid" id="grid"></div></main>
+
+<dialog id="ficha"></dialog>
+<dialog id="mapa" class="mapa"><div class="mapa-box"><button class="close" aria-label="Cerrar">×</button>
+<h2>Bibliotecas municipales</h2>
+<div class="mapa-cuerpo"><div><div id="mapaLienzo"></div><p class="a" id="mapaNota"></p></div>
+<div id="mapaLista" class="mapa-lista"></div></div></div></dialog>
+
+<script>
+const API = 'api.php';
+const grid = document.getElementById('grid');
+const chips = document.getElementById('chips');
+const estado = document.getElementById('estado');
+const ficha = document.getElementById('ficha');
+const fichas = new Map();            // mfn -> datos de la ficha (ISBN, materias, bibliotecas)
+const portadas = new Map();          // mfn -> url | null
+const colores = ['#7b2d26,#d2552d','#1f4e79,#5fa8d3','#4a3b6b,#9b7fd1','#a33b20,#f2a541','#2e6b4f,#7ccf9a','#3a3a3a,#c9a227'];
+let obras = [];                      // libros agrupados: [{clave, titulo, autor, ediciones:[...]}]
+let filtro = '';
+let busqueda = 0;                    // para descartar respuestas de una búsqueda anterior
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const degradado = k => `linear-gradient(160deg,${colores[[...String(k)].reduce((a, c) => a + c.charCodeAt(0), 0) % colores.length]})`;
+const normal = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const api = async params => {
+  const r = await fetch(`${API}?${new URLSearchParams(params)}`);
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || 'Error');
+  return data;
+};
+
+// Mismo libro = mismo título (sin subtítulo, sin tildes ni signos) y mismo apellido del autor.
+function agrupar(libros) {
+  const mapa = new Map();
+  for (const l of libros) {
+    const apellido = normal(String(l.autorOrig || l.autor).split(',')[0]);
+    const clave = normal(l.titulo) + '|' + apellido;
+    if (!mapa.has(clave)) mapa.set(clave, {clave, titulo: l.titulo, autor: l.autor, autores: l.autores || [], ediciones: []});
+    const o = mapa.get(clave);
+    o.ediciones.push(l);
+    // Si una edición suma prologuistas o traductores, la obra muestra la que tiene menos autores.
+    if (l.autores?.length && l.autores.length < o.autores.length) Object.assign(o, {autor: l.autor, autores: l.autores});
+  }
+  for (const o of mapa.values()) o.ediciones.sort((a, b) => (b.anio || 0) - (a.anio || 0));
+  // Orden alfabético por título, sin contar el artículo inicial ("El principito" va en la P).
+  const sinArticulo = t => String(t).replace(/^(el|la|los|las|lo|un|una|unos|unas)\s+/i, '');
+  return [...mapa.values()].sort((a, b) =>
+    sinArticulo(a.titulo).localeCompare(sinArticulo(b.titulo), 'es', {sensitivity: 'base', numeric: true}) ||
+    a.autor.localeCompare(b.autor, 'es', {sensitivity: 'base'}));
+}
+
+// Bibliotecas que el catálogo marca cerradas ("open":"0"). Es un dato fijo por biblioteca,
+// así que lo aprendo de cualquier ficha y lo aplico también a los resultados de búsqueda.
+const cerradas = new Set();
+const abierta = b => !cerradas.has(b.id);
+const bibliotecasDe = ed => (fichas.get(ed.mfn)?.bibliotecas) || ed.bibliotecas;
+const materiasDe = o => [...new Set(o.ediciones.flatMap(ed => fichas.get(ed.mfn)?.materias || []))];
+// Bibliotecas de la obra sin repetir: abiertas primero, después alfabético.
+function bibliotecasDeObra(o) {
+  const m = new Map();
+  o.ediciones.forEach(ed => bibliotecasDe(ed).forEach(b => m.set(b.id, b)));
+  return [...m.values()].sort((a, b) => abierta(b) - abierta(a) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+// Dirección y teléfono de cada biblioteca (config.php). Se pide una vez; si falla, la ficha
+// igual muestra el enlace al mapa buscando por nombre.
+let info = {};
+api({action: 'bibliotecas'}).then(d => {
+  info = d;
+  // El servidor ya sabe cuáles están cerradas: así las tarjetas lo muestran sin esperar las fichas.
+  Object.entries(d).forEach(([id, b]) => b.abierta === false && cerradas.add(Number(id)));
+  if (obras.length) pintar();
+}).catch(() => {});
+// "Dirección, barrio (a confirmar) · Tel. … · Instagram" (ficha y mapa).
+// Con 'mapa' (enlace de Google Maps, solo en la ficha) la dirección lleva al mapa; si no hay
+// dirección cargada, se agrega un enlace para buscar la biblioteca por nombre.
+const datosLugar = (d, mapa) => {
+  let lugar = [d.direccion, d.barrio, d.localidad].filter(Boolean).map(esc).join(', ');
+  const enlace = texto => `<a class="dir" href="${mapa}" target="_blank" rel="noopener" title="Ver en Google Maps">${texto}</a>`;
+  if (!lugar) lugar = 'Dirección no cargada' + (mapa ? ' · ' + enlace('Buscar en Google Maps') : '');
+  else if (mapa) lugar = enlace(lugar);
+  const web = d.web ? ` · <a href="${esc(d.web)}" target="_blank" rel="noopener">${d.web.includes('instagram') ? 'Instagram' : 'Sitio web'}</a>` : '';
+  const email = d.email ? ` · <a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : '';
+  return lugar + (d.direccion && !d.confirmada ? ' <em>(a confirmar)</em>' : '') + (d.tel ? ' · Tel. ' + telefono(d.tel) : '')
+    + (d.whatsapp ? ' · ' + telefono(d.whatsapp + ' (WhatsApp)') : '') + email + web;
+};
+// "(0223) 489-1260" -> número que llama; "223 346-3190 (WhatsApp)" -> además "WhatsApp" abre el chat.
+// Formato internacional de Argentina: +54 + característica sin 0 (+ 9 para WhatsApp en celulares).
+function telefono(tel) {
+  const numero = tel.replace(/\(whatsapp\)/i, '').trim();
+  const digitos = numero.replace(/\D/g, '').replace(/^0/, '');
+  if (digitos.length !== 10) return esc(tel);   // formato raro: lo muestro tal cual
+  const llamar = `<a href="tel:+54${digitos}">${esc(numero)}</a>`;
+  return /whatsapp/i.test(tel)
+    ? `${llamar} (<a href="https://wa.me/549${digitos}" target="_blank" rel="noopener">WhatsApp</a>)`
+    : llamar;
+}
+const mapaDe = b => {
+  const d = info[b.id] || {};
+  const q = ['Biblioteca ' + b.nombre, d.direccion, d.localidad || 'Mar del Plata', 'Buenos Aires'].filter(Boolean).join(', ');
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+};
+// En la tarjeta, si hay varios autores: "George Orwell y otros" (la ficha los muestra todos).
+const autorCorto = o => o.autores.length > 1 ? o.autores[0] + ' y otros' : o.autor;
+// "Leopoldo Marechal" -> "Biblioteca Leopoldo Marechal" (sin duplicar si ya empieza así).
+const conPrefijo = n => /^biblioteca/i.test(n) ? n : 'Biblioteca ' + n;
+function guardarFicha(mfn, f) {
+  fichas.set(mfn, f);
+  (f?.bibliotecas || []).forEach(b => b.abierta === false && cerradas.add(b.id));
+}
+// Portada de la obra: la de la edición más nueva que tenga una.
+const portadaDeObra = o => o.ediciones.map(ed => portadas.get(ed.mfn)).find(Boolean);
+
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+  const yo = ++busqueda;
+  estado.textContent = 'Buscando…';
+  grid.innerHTML = ''; chips.innerHTML = ''; filtro = '';
+  try {
+    const data = await api({action: 'search', q, filter: document.getElementById('campo').value});
+    if (yo !== busqueda) return;
+    obras = agrupar(data.libros);
+    const n = obras.length, eds = data.libros.length;
+    estado.textContent = n
+      ? `${n} libro${n === 1 ? '' : 's'}${eds > n ? ` (${eds} ediciones)` : ''}`
+      : 'No encontré nada con eso. Probá con otra palabra.';
+    pintar();
+    completar(yo);
+  } catch {
+    estado.textContent = 'No pude consultar el catálogo ahora. Probá de nuevo en un rato.';
+  }
+});
+
+function pintar() {
+  grid.innerHTML = obras.map((o, i) => {
+    if (filtro && !materiasDe(o).includes(filtro)) return '';
+    const bibs = bibliotecasDeObra(o);
+    const n = bibs.filter(abierta).length;
+    const e = o.ediciones.length;
+    const anios = o.ediciones.map(x => x.anio).filter(Boolean);
+    const disp = n ? `<span class="dot" style="background:var(--ok)"></span>En ${n} biblioteca${n > 1 ? 's' : ''}`
+             : bibs.length ? `<span class="dot" style="background:var(--warn)"></span>Solo en bibliotecas cerradas`
+                           : `<span class="dot" style="background:var(--warn)"></span>Sin ejemplares listados`;
+    return `<button class="card" data-i="${i}">
+      <div class="cover" data-obra="${esc(o.clave)}" style="background-image:${degradado(o.clave)}"><span>${esc(o.titulo)}</span></div>
+      <p class="t">${esc(o.titulo)}</p><p class="a">${esc(autorCorto(o))}${anios.length ? ' · ' + Math.max(...anios) : ''}</p>
+      ${e > 1 ? `<p class="a">${e} ediciones</p>` : ''}
+      <p class="a">${disp}</p></button>`;
+  }).join('');
+  obras.forEach(ponerPortada);
+}
+
+function pintarChips() {
+  const cuenta = {};
+  obras.forEach(o => materiasDe(o).forEach(m => cuenta[m] = (cuenta[m] || 0) + 1));
+  const top = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]).slice(0, 15);
+  if (!top.length) { chips.innerHTML = ''; return; }
+  chips.innerHTML = ['', ...top].map(m =>
+    `<button class="chip${m === filtro ? ' on' : ''}" data-m="${esc(m)}">${m ? esc(m) : 'Todos'}</button>`).join('');
+}
+chips.addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  filtro = b.dataset.m;
+  pintarChips(); pintar();
+});
+
+// Trae la ficha de cada edición (ISBN, materias, nombres de bibliotecas) y su portada.
+// De a 3 por vez para no cargar el catálogo municipal; api.php además guarda caché.
+async function completar(yo) {
+  const cola = obras.flatMap(o => o.ediciones.map(ed => [o, ed]));
+  const trabajar = async () => {
+    while (cola.length && yo === busqueda) {
+      const [o, ed] = cola.shift();
+      if (!fichas.has(ed.mfn)) {
+        try { guardarFicha(ed.mfn, await api({action: 'ficha', mfn: ed.mfn})); } catch { fichas.set(ed.mfn, null); }
+      }
+      // Una portada por obra alcanza: si otra edición ya la tiene, no busco más.
+      if (!portadas.has(ed.mfn) && !portadaDeObra(o)) {
+        const f = fichas.get(ed.mfn);
+        try {
+          portadas.set(ed.mfn, (await api({action: 'cover', isbn: f?.isbn || '', title: ed.titulo, author: ed.autores?.[0] || ed.autor})).url || null);
+        } catch { portadas.set(ed.mfn, null); }
+      }
+      ponerPortada(o);
+    }
+  };
+  await Promise.all([1, 2, 3].map(trabajar));
+  if (yo === busqueda) { pintarChips(); pintar(); }
+}
+
+function ponerPortada(o) {
+  const url = portadaDeObra(o);
+  if (!url) return;
+  document.querySelectorAll(`.cover[data-obra="${CSS.escape(o.clave)}"]`).forEach(el => {
+    el.style.backgroundImage = `url("${url}"),${degradado(o.clave)}`;
+    el.classList.add('con-tapa');
+  });
+}
+
+grid.addEventListener('click', async e => {
+  const b = e.target.closest('.card');
+  if (!b) return;
+  const o = obras[b.dataset.i];
+  abrir(o);
+  // Si alguna ficha todavía no llegó, la pido y vuelvo a pintar.
+  const faltan = o.ediciones.filter(ed => !fichas.get(ed.mfn));
+  if (faltan.length) {
+    await Promise.all(faltan.map(async ed => { try { guardarFicha(ed.mfn, await api({action: 'ficha', mfn: ed.mfn})); } catch {} }));
+    if (ficha.open) abrir(o);
+  }
+});
+
+function abrir(o) {
+  const materias = materiasDe(o);
+  const variasEds = o.ediciones.length > 1;
+
+  // Una fila por biblioteca (abiertas primero): dónde queda y qué ejemplares tiene.
+  const filas = bibliotecasDeObra(o).map(b => {
+    const ejemplares = o.ediciones.flatMap(ed => bibliotecasDe(ed).filter(x => x.id === b.id).map(x =>
+      [variasEds ? (ed.anio || 's/f') : '', x.inventario ? 'inv. ' + x.inventario : ''].filter(Boolean).join(' · ')))
+      .filter(Boolean).map(esc).join(' — ');
+    if (!abierta(b)) {
+      return `<li class="cerrada"><div class="fila"><strong>${esc(conPrefijo(b.nombre))}</strong><span>cerrada</span></div>
+        ${ejemplares ? `<p class="inv">${ejemplares}</p>` : ''}</li>`;
+    }
+    const d = info[b.id] || {};
+    return `<li><div class="fila"><strong>${esc(conPrefijo(b.nombre))}</strong></div>
+      <p class="a">${datosLugar(d, mapaDe(b))}</p>
+      ${ejemplares ? `<p class="inv">${ejemplares}</p>` : ''}</li>`;
+  }).join('');
+
+  const ediciones = o.ediciones.map(ed => {
+    const f = fichas.get(ed.mfn) || {};
+    const datos = [f.imprenta || ed.edicion, f.edicion, f.paginas, f.serie, f.isbn ? 'ISBN ' + f.isbn : '']
+      .filter(Boolean).map(esc).join(' · ');
+    return `<div class="ed">
+      <h4>${ed.anio ? ed.anio : 'Sin fecha'}${(f.editorial || ed.editorial) ? ' · ' + esc(f.editorial || ed.editorial) : ''}${ed.subtitulo ? ` · <span class="a">${esc(ed.subtitulo)}</span>` : ''}</h4>
+      <p class="a">${datos}</p>
+      <p class="sig">Signatura <strong>${esc(f.signatura || ed.signatura)}</strong></p>
+    </div>`;
+  }).join('');
+
+  ficha.innerHTML = `<div class="box"><button class="close" aria-label="Cerrar">×</button>
+    <div class="cover" data-obra="${esc(o.clave)}" style="background-image:${degradado(o.clave)}"><span>${esc(o.titulo)}</span></div>
+    <div><h2>${esc(o.titulo)}</h2>
+    <p class="a">${esc(o.autor)}</p>
+    ${materias.length ? `<div class="tags">${materias.map(m => `<span class="tag" data-m="${esc(m)}" title="Buscar más de este tema">${esc(m)}</span>`).join('')}</div>` : ''}
+    <h3>Podés encontrarlo en</h3>
+    ${filas ? `<ul class="donde">${filas}</ul>` : '<p class="a">El catálogo no lista ejemplares en ninguna biblioteca.</p>'}
+    <h3>${variasEds ? `${o.ediciones.length} ediciones` : 'Edición'}</h3>
+    <p class="a">${variasEds ? 'En el mostrador pedí el libro por la signatura de la edición que quieras.' : 'En el mostrador pedí el libro por su signatura.'}</p>
+    ${ediciones}</div></div>`;
+  ponerPortada(o);
+  ficha.querySelector('.close').onclick = () => ficha.close();
+  if (!ficha.open) ficha.showModal();
+}
+
+ficha.addEventListener('click', e => {
+  if (e.target === ficha) return ficha.close();
+  const t = e.target.closest('.tag');
+  if (!t) return;
+  ficha.close();
+  document.getElementById('campo').value = 'materia';
+  document.getElementById('q').value = t.dataset.m;
+  document.getElementById('f').requestSubmit();
+});
+
+// ---- Mapa de todas las bibliotecas (Leaflet + OpenStreetMap, se carga recién al abrirlo) ----
+const mapaDlg = document.getElementById('mapa');
+let mapa = null;
+const cargar = (tag, attrs) => new Promise((ok, mal) =>
+  document.head.appendChild(Object.assign(document.createElement(tag), attrs, {onload: ok, onerror: mal})));
+
+document.getElementById('verMapa').addEventListener('click', async () => {
+  mapaDlg.showModal();
+  if (mapa) return mapa.invalidateSize();
+  try {
+    await Promise.all([
+      cargar('link', {rel: 'stylesheet', href: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'}),
+      cargar('script', {src: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'}),
+    ]);
+    if (!Object.keys(info).length) info = await api({action: 'bibliotecas'});
+  } catch {
+    document.getElementById('mapaLienzo').textContent = 'No pude cargar el mapa. Probá de nuevo en un rato.';
+    return;
+  }
+  mapa = L.map('mapaLienzo').setView([-38.0, -57.6], 12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(mapa);
+  const css = getComputedStyle(document.documentElement);
+  const color = {abierta: css.getPropertyValue('--accent').trim(), cerrada: css.getPropertyValue('--muted').trim()};
+  const puntos = [];
+  const marcadores = new Map();   // id -> marcador, para ir desde el listado
+  const bibs = Object.entries(info).map(([id, d]) => ({id: Number(id), nombre: d.nombre || 'Biblioteca ' + id, d}))
+    .sort((a, b) => (b.d.abierta !== false) - (a.d.abierta !== false) || a.nombre.localeCompare(b.nombre, 'es'));
+  bibs.forEach(b => {
+    const d = b.d;
+    if (d.lat == null) return;
+    const abiertaB = d.abierta !== false;
+    const c = abiertaB ? color.abierta : color.cerrada;
+    // Ubicación exacta: punto lleno. Aproximada (solo calle o barrio): punto hueco y punteado.
+    const m = L.circleMarker([d.lat, d.lng], {
+      radius: abiertaB ? 9 : 6, color: c, weight: 2, dashArray: d.aprox ? '3 3' : null,
+      fillColor: c, fillOpacity: d.aprox ? 0.15 : 0.85,
+    }).addTo(mapa).bindPopup(`<strong>${esc(b.nombre)}</strong>${abiertaB ? '' : ' · cerrada'}<br>
+      ${datosLugar(d)}${d.aprox ? '<br><em>Ubicación aproximada en el mapa.</em>' : ''}<br>
+      <a href="${mapaDe(b)}" target="_blank" rel="noopener">Cómo llegar</a>`);
+    m.on('click', () => marcar(b.id));
+    marcadores.set(b.id, m);
+    puntos.push([d.lat, d.lng]);
+  });
+  if (puntos.length) mapa.fitBounds(puntos, {padding: [24, 24]});
+
+  // Listado al costado (abajo en el celular): abiertas con sus datos, cerradas al final.
+  const item = b => {
+    const abiertaB = b.d.abierta !== false;
+    const nombre = marcadores.has(b.id)
+      ? `<button type="button" class="ir" data-id="${b.id}">${esc(b.nombre)}</button>`
+      : `<strong>${esc(b.nombre)}</strong>`;
+    return `<li data-id="${b.id}"${abiertaB ? '' : ' class="cerrada"'}>${nombre}
+      ${abiertaB ? `<p class="a">${datosLugar(b.d)}${marcadores.has(b.id) ? '' : ' · <em>sin ubicar en el mapa</em>'}</p>
+        <a href="${mapaDe(b)}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</li>`;
+  };
+  const abiertas = bibs.filter(b => b.d.abierta !== false), cerradasB = bibs.filter(b => b.d.abierta === false);
+  const lista = document.getElementById('mapaLista');
+  lista.innerHTML = `<p class="cuenta">${abiertas.length} abiertas</p><ul>${abiertas.map(item).join('')}</ul>`
+    + (cerradasB.length ? `<p class="cuenta">Cerradas</p><ul>${cerradasB.map(item).join('')}</ul>` : '');
+  lista.addEventListener('click', e => {
+    const btn = e.target.closest('.ir');
+    if (!btn) return;
+    const m = marcadores.get(Number(btn.dataset.id));
+    marcar(Number(btn.dataset.id));
+    mapa.flyTo(m.getLatLng(), Math.max(mapa.getZoom(), 15), {duration: 0.6});
+    m.openPopup();
+    if (matchMedia('(max-width: 759px)').matches) document.getElementById('mapaLienzo').scrollIntoView({behavior: 'smooth'});
+  });
+  function marcar(id) {
+    lista.querySelectorAll('li.activa').forEach(li => li.classList.remove('activa'));
+    const li = lista.querySelector(`li[data-id="${id}"]`);
+    if (!li) return;
+    li.classList.add('activa');
+    if (matchMedia('(min-width: 760px)').matches) li.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  }
+
+  document.getElementById('mapaNota').innerHTML =
+    `<span class="dot" style="background:${color.abierta}"></span>Abierta
+     <span class="dot" style="background:${color.cerrada};margin-left:12px"></span>Cerrada
+     <span class="dot hueca" style="border-color:${color.abierta};margin-left:12px"></span>Ubicación aproximada`;
+});
+mapaDlg.addEventListener('click', e => { if (e.target === mapaDlg) mapaDlg.close(); });
+mapaDlg.querySelector('.close').onclick = () => mapaDlg.close();
+</script>
+</body>
+</html>
